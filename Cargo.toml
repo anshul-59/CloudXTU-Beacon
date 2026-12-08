@@ -1,0 +1,5 @@
+[workspace]
+resolver = "2"
+members = ["meveic-discovery", "beacon-core", "beacon-responder"]
+# built separately with `cargo tauri`; needs the OS webview libraries
+exclude = ["beacon-app/src-tauri"]

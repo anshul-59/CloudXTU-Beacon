@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Icons (static, reused by cloning) -->
+<template id="ic-copy"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg></template>
+<template id="ic-check"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></template>
+<template id="ic-out"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></svg></template>
+
+<!-- ───────── Login ───────── -->
+<main id="login" class="login" aria-labelledby="login-title">
+  <div class="shell">
+
+    <section class="side" aria-hidden="false">
+      <div class="window">
+        <div class="gl gl1"></div><div class="gl gl2"></div>
+        <canvas id="dotsL" aria-hidden="true"></canvas>
+        <div class="side-content">
+          <div class="side-brand">
+            <span class="beacon-mark" aria-hidden="true"><i></i><i></i><b></b></span>
+            <span>Beacon</span>
+          </div>
+          <div class="hero">
+            <h2>Every device,<br><span class="hl">found in seconds.</span></h2>
+            <p>Beacon finds every MEVEIC device on your network and opens its control panel in one click.</p>
+          </div>
+          <dl class="facts">
+            <div><dt>Signed</dt><dd>Every request</dd></div>
+            <div><dt>~3 s</dt><dd>Full scan</dd></div>
+            <div><dt>47117</dt><dd>UDP port</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane">
+      <canvas id="dotsR" aria-hidden="true"></canvas>
+      <div class="pane-body">
+        <div class="beacon-mark big pane-mark" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+        <h1 id="login-title">Welcome</h1>
+        <p class="sub">Enter the fleet secret to find devices on this network.</p>
+
+        <form id="login-form" class="login-card" autocomplete="off">
+          <label for="l-secret">Fleet secret</label>
+          <div class="field">
+            <input id="l-secret" type="password" spellcheck="false" autocapitalize="off" placeholder="Paste your fleet secret" required>
+            <button type="button" id="l-eye" class="icon-btn" aria-label="Show secret" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <label class="check"><input id="l-remember" type="checkbox"><span>Remember on this computer</span></label>
+          <p id="l-error" class="form-error" role="alert" hidden></p>
+          <button class="btn primary wide" type="submit">Unlock</button>
+        </form>
+        <p class="foot">Devices answer only signed requests, so they stay invisible to other tools.</p>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<!-- ───────── App ───────── -->
+<div id="app" hidden>
+  <header class="bar">
+    <div class="brand"><span class="beacon-mark" aria-hidden="true"><i></i><i></i><b></b></span><span>Beacon</span></div>
+    <div class="bar-right">
+      <div id="pill" class="pill" role="status"><span class="pill-dot"></span><span id="pill-text">Ready</span></div>
+      <button id="btn-scan" class="btn primary">Scan now</button>
+      <button id="btn-theme" class="icon-btn" aria-label="Switch theme" title="Switch theme">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      </button>
+      <button id="btn-settings" class="icon-btn" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="content">
+    <section class="head">
+      <div class="count">
+        <span id="count" class="count-num">0</span>
+        <span class="count-label"><span id="count-word">devices online</span><small id="count-sub"></small></span>
+      </div>
+      <div class="search">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>
+        <input id="q" type="search" placeholder="Search model, serial, name or IP" aria-label="Search devices" spellcheck="false">
+      </div>
+    </section>
+
+    <section class="list" aria-label="Devices">
+      <table id="table" hidden>
+        <thead><tr>
+          <th data-key="model"><button class="sort" type="button">Model</button></th>
+          <th data-key="serial"><button class="sort" type="button">Serial</button></th>
+          <th data-key="hostname" class="c-host"><button class="sort" type="button">Hostname</button></th>
+          <th data-key="ip"><button class="sort" type="button">IP address</button></th>
+          <th data-key="version" class="c-ver"><button class="sort" type="button">Version</button></th>
+          <th class="c-act"></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="empty" class="empty" hidden>
+        <div class="beacon-mark" aria-hidden="true"><i></i><i></i><b></b></div>
+        <h2 id="empty-title"></h2>
+        <p id="empty-text"></p>
+        <button id="empty-btn" class="btn" hidden>Open settings</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="scrim" class="scrim" hidden></div>
+  <aside id="drawer" class="drawer" aria-label="Settings" aria-hidden="true" tabindex="-1">
+    <div class="drawer-head">
+      <h2>Settings</h2>
+      <button id="d-close" class="icon-btn" aria-label="Close settings">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div class="group">
+        <div class="group-title">Fleet secret</div>
+        <p id="d-secret-state" class="hint"></p>
+        <button id="d-lock" class="btn danger-ghost">Lock and forget secret</button>
+      </div>
+      <div class="group">
+        <label class="group-title" for="d-ranges">Other networks to scan</label>
+        <textarea id="d-ranges" rows="4" spellcheck="false" placeholder="10.20.0.0/24"></textarea>
+        <p class="hint">One range per line. Your own network is always scanned. Add other VLANs here.</p>
+      </div>
+      <div class="group">
+        <div class="group-title" id="d-refresh-label">Refresh every</div>
+        <div class="seg" id="d-refresh" role="radiogroup" aria-labelledby="d-refresh-label">
+          <button type="button" role="radio" data-v="5">5 s</button>
+          <button type="button" role="radio" data-v="10">10 s</button>
+          <button type="button" role="radio" data-v="30">30 s</button>
+          <button type="button" role="radio" data-v="60">1 min</button>
+        </div>
+      </div>
+      <div class="group">
+        <label class="group-title" for="d-port">Discovery port</label>
+        <input id="d-port" class="plain" type="number" min="1" max="65535" inputmode="numeric">
+        <p class="hint">UDP. Must match the port on your devices.</p>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <p id="d-msg" class="form-error" role="alert" hidden></p>
+      <button id="d-save" class="btn primary">Save</button>
+    </div>
+  </aside>
+</div>
+
+<script src="login-fx.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

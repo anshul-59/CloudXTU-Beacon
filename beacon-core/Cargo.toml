@@ -1,0 +1,12 @@
+[package]
+name = "beacon-core"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+meveic-discovery = { path = "../meveic-discovery", features = ["server"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync", "macros"] }
+if-addrs = "0.13"
+ipnet = "2"
+serde = { version = "1", features = ["derive"] }
+rand = "0.8"
