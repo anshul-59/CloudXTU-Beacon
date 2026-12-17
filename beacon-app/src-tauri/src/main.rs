@@ -157,7 +157,40 @@ fn open_device(app: AppHandle, url: String) -> Result<(), String> {
     app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
 }
 
+/// Linux: an AppImage that is simply double-clicked is unknown to the desktop, so the
+/// dock shows a generic icon. On each start Beacon registers itself for this user
+/// (a menu entry and its icon under ~/.local/share; no admin rights). The entry
+/// points at wherever the AppImage is now, so moving the file is fine.
+#[cfg(target_os = "linux")]
+fn register_desktop_entry() {
+    const ICON_PNG: &[u8] = include_bytes!("../icons/128x128@2x.png");
+    let Ok(appimage) = std::env::var("APPIMAGE") else { return }; // not run as an AppImage
+    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else { return };
+    let apps = home.join(".local/share/applications");
+    let icons = home.join(".local/share/icons/hicolor/256x256/apps");
+    if fs::create_dir_all(&apps).is_err() || fs::create_dir_all(&icons).is_err() {
+        return;
+    }
+    let icon = icons.join("com.meveic.beacon.png");
+    if fs::read(&icon).ok().as_deref() != Some(ICON_PNG) {
+        let _ = fs::write(&icon, ICON_PNG);
+    }
+    let exec = appimage.replace('\\', "\\\\").replace('"', "\\\"");
+    let entry = format!(
+        "[Desktop Entry]\nType=Application\nName=Beacon\nComment=Find MEVEIC devices on the network\n\
+         Exec=\"{exec}\"\nIcon=com.meveic.beacon\nTerminal=false\nCategories=Network;Utility;\n\
+         StartupWMClass=beacon\n"
+    );
+    let path = apps.join("com.meveic.beacon.desktop");
+    if fs::read_to_string(&path).ok().as_deref() != Some(entry.as_str()) {
+        let _ = fs::write(&path, entry);
+    }
+}
+
 fn main() {
+    #[cfg(target_os = "linux")]
+    register_desktop_entry();
+
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .manage(AppState::default())

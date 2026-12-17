@@ -4,11 +4,10 @@
 #   ./build-beacon.sh            build the current branch
 #
 # It pushes the current branch to Gitea (origin) and GitHub (github), starts the
-# "Build Beacon" workflow on GitHub, waits for it, and downloads the files to
-#   ~/Desktop/beacon-build-<date-time>/
-#     Beacon-windows/Beacon.exe          portable Windows app
-#     Beacon-windows/Beacon-setup.exe    Windows installer (adds WebView2 if missing)
-#     Beacon-linux/Beacon-x86_64.AppImage  Linux app (chmod +x, then run)
+# "Build Beacon" workflow on GitHub, waits for it, and puts two zips on the Desktop:
+#   Beacon-windows-<date>.zip   Beacon.exe (double-click) + Beacon-setup.exe (installer)
+#   Beacon-linux-<date>.zip     Beacon-x86_64.AppImage (double-click)
+# The raw downloads stay in ~/Desktop/beacon-build-<date-time>/.
 #
 # Needs: gh (GitHub CLI) signed in once with "gh auth login".
 set -euo pipefail
@@ -22,6 +21,7 @@ OUT="$HOME/Desktop/beacon-build-$(date +%Y%m%d-%H%M)"
 fail() { echo "✗ $*"; exit 1; }
 
 command -v gh >/dev/null || fail "gh is not installed: sudo apt install -y gh && gh auth login"
+command -v zip >/dev/null || fail "zip is not installed: sudo apt install -y zip"
 gh auth status >/dev/null 2>&1 || fail "gh is not signed in: gh auth login"
 [ -f ".github/workflows/$WORKFLOW" ] || fail "this branch ($BRANCH) has no .github/workflows/$WORKFLOW"
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
@@ -59,8 +59,42 @@ fi
 echo "── Downloading ──"
 mkdir -p "$OUT"
 gh run download "$RUN" --repo "$REPO" -D "$OUT"
-chmod +x "$OUT"/Beacon-linux/*.AppImage 2>/dev/null || true
+chmod +x "$OUT"/Beacon-linux/*.AppImage
+
+echo "── Zipping ──"
+STAMP=$(date +%Y%m%d-%H%M)
+WZIP="$HOME/Desktop/Beacon-windows-$STAMP.zip"
+LZIP="$HOME/Desktop/Beacon-linux-$STAMP.zip"
+cat > "$OUT/Beacon-windows/HOW TO OPEN.txt" <<'TXT'
+Beacon for Windows 10 / 11
+
+Double-click Beacon.exe to open it. Nothing to install.
+
+First time only:
+ - "Windows protected your PC": click "More info", then "Run anyway".
+ - Windows Firewall asks: click "Allow" (Beacon needs the network to find devices).
+
+If Beacon.exe does not open on an older Windows 10 PC, run Beacon-setup.exe
+instead: it installs Beacon (and Microsoft WebView2 if it is missing) and adds
+it to the Start menu.
+TXT
+cat > "$OUT/Beacon-linux/HOW TO OPEN.txt" <<'TXT'
+Beacon for Linux (Ubuntu / Debian desktop, 22.04 or newer, 64-bit)
+
+Double-click Beacon-x86_64.AppImage to open it. Nothing to install.
+The first time, Beacon adds itself to the app menu and the dock shows its icon.
+
+If double-clicking does nothing:
+ - right-click the file > Properties > allow "Executable as Program", or run
+   chmod +x Beacon-x86_64.AppImage
+ - if it says FUSE is missing, run once:  sudo apt install libfuse2
+TXT
+(cd "$OUT/Beacon-windows" && zip -q -9 "$WZIP" Beacon.exe Beacon-setup.exe "HOW TO OPEN.txt")
+(cd "$OUT/Beacon-linux" && zip -q -9 "$LZIP" Beacon-x86_64.AppImage "HOW TO OPEN.txt")
+
 echo ""
-ls -l "$OUT"/*/
+ls -lh "$WZIP" "$LZIP"
 echo ""
-echo "✓ Done: $OUT"
+echo "✓ Send these two files:"
+echo "   Windows: $WZIP"
+echo "   Linux:   $LZIP"
