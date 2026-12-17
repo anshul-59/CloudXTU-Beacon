@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install the Beacon responder as a systemd service (Debian).
+# Install the Beacon responder as a systemd service (Debian)..
 # Run as root:   sudo sh install-responder-systemd.sh /path/to/beacon-responder
 # Safe to run again. It does not touch the setup script or any other service.
 #
