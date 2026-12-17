@@ -40,7 +40,13 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: beacon-app/src-tauri -> target
-          cache-directories: ~/.cargo/bin
+
+      # The Tauri tool comes ready-made from npm (seconds) instead of being
+      # compiled with "cargo install" (10+ minutes on a fresh machine).
+      - name: Node (for the Tauri tool)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
       - name: Linux libraries for Tauri
         if: matrix.name == 'linux'
@@ -50,15 +56,15 @@ jobs:
             libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
 
       - name: Tauri CLI
-        run: cargo tauri --version 2>/dev/null || cargo install tauri-cli --version "^2" --locked
+        run: npm install -g @tauri-apps/cli@^2 && tauri --version
 
       - name: Build (Windows)
         if: matrix.name == 'windows'
-        run: cargo tauri build --bundles nsis
+        run: tauri build --bundles nsis
 
       - name: Build (Linux)
         if: matrix.name == 'linux'
-        run: cargo tauri build --bundles appimage
+        run: tauri build --bundles appimage
 
       - name: Collect files
         run: |
